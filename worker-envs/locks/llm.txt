@@ -1,0 +1,4 @@
+# llm ortamı — `python scripts/setup_envs.py freeze` üretti, elle düzenleme.
+# --no-deps ile birebir kurulur; torch/torchvision vb. sistem Python'undan gelir.
+diskcache==5.6.3
+llama-cpp-python==0.3.34

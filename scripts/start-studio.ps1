@@ -53,6 +53,14 @@ if ($Stop) {
 Set-Location $Root
 Write-Host "Local AI Studio baslatiliyor ($Root)"
 
+# --- worker ortamlari ----------------------------------------------------------
+# Eksik ~/LocalAIStudio/envs/<tur> ortamlarini worker-envs/ lock'larindan kurar
+# (var olanlara dokunmaz; ilk kurulum birkac dakika surer). Bkz. scripts/setup_envs.py
+uv run --no-project python "$Root\scripts\setup_envs.py" setup
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "UYARI: worker ortami kurulumu basarisiz - yukaridaki ciktiya bakin (Studio yine de baslatiliyor)"
+}
+
 # --- backend -------------------------------------------------------------------
 if (Test-Url "$ApiUrl/v1/health") {
     Write-Host "API zaten calisiyor: $ApiUrl"

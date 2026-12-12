@@ -5,6 +5,42 @@ Scheduler, worker'ı `~/LocalAIStudio/envs/<tür>/Scripts/python.exe` ile başla
 (override: `STUDIO_WORKER_PYTHONS` JSON'ı), kodu PYTHONPATH ile kaynaktan import eder —
 worker env'ine studio paketi kurulmaz.
 
+## Otomatik kurulum — `worker-envs/` lock'ları (2026-12-12)
+
+Bu dosyanın geri kalanı ortamların **nasıl ve neden** böyle kurulduğunun tarihçesidir.
+Ortamları yeniden üretmek için onları elle izlemek gerekmez:
+
+```powershell
+python scripts/setup_envs.py              # eksik ortamları kur (var olanlara dokunmaz)
+python scripts/setup_envs.py setup --force audio   # bir ortamı silip baştan kur
+python scripts/setup_envs.py check --smoke         # kurulu ortamlar lock ile birebir mi
+python scripts/setup_envs.py freeze                # ortama paket ekledikten SONRA → commit
+```
+
+`scripts/start-studio.ps1` eksik ortamları her açılışta kendiliğinden kurar — repo
+sıfırdan klonlandığında başlatmak yeterli.
+
+- `worker-envs/locks/<tür>.txt` — ortamın tam `uv pip freeze`'i; `--no-deps` ile birebir
+  kurulur (çözümleme yok → sürüm kayması yok). PyPI dışı indeksten gelenler
+  (`torchaudio+cu128`, `llama-cpp-python` cu124) `SPECIAL_INDEXES`'teki indeksten çekilir.
+- `worker-envs/wheels/3d/*.whl` — yerelde derlenmiş CUDA eklentileri (nvdiffrast,
+  custom_rasterizer, mesh_processor, diff-gaussian-rasterization, texture_baker,
+  uv_unwrapper). Kurulu hâllerinden yeniden paketlendi; CUDA Toolkit/MSVC olmadan kurulur.
+  Python 3.10 + torch 2.11.0+cu128 ABI'sine bağlıdır — sistem torch'u değişirse aşağıdaki
+  Faz 9 reçeteleriyle yeniden derlenip `freeze` çalıştırılmalı.
+- `worker-envs/manifest.json` — taban Python (3.10, torch'lu sistem Python'u) ve beklenen
+  sistem torch sürümü; kurulum bunları doğrular, uymazsa uyarır.
+- `worker-envs/system-python.txt` — sistem Python'unun paket listesi, **yalnızca referans**;
+  betik sistem Python'una hiçbir şey kurmaz (aşağıdaki ilke).
+
+**Kural:** bir ortama paket eklenir/kaldırılırsa `freeze` çalıştırılıp `worker-envs/`
+commit'lenir; yoksa lock eski kalır. `freeze`, ortamda kendi `torch`/`torchvision`
+kopyası bulursa (gölgeleme kazası) durur.
+
+Repo dışı sistem araçları lock'larda **yok**, makinede ayrıca bulunmalı: FFmpeg shared
+DLL'leri (`~/LocalAIStudio/tools/`, audio/torchcodec için — aşağıda Faz 7) ve 3d
+eklentilerini yeniden DERLEMEK gerekirse CUDA Toolkit 12.8 + VS 2022 (Faz 9).
+
 ## İlke: mevcut kullanıcı ortamlarına dokunma
 
 Kullanıcının sistem Python'ında torch kuruluysa (bu makinede: **Python 3.10 +
